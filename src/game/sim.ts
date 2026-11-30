@@ -3,6 +3,7 @@ import { START_SEED, branchOpen, childSeed, laneLimit, obstaclesFor, widthForSee
 import { BEHIND_LANDING, BLOCK, DIR, TURN_R } from '../world/worldConfig'
 import { CARVE_SPEED, TOP_SPEED, TRIAL_START } from '../../shared/trial'
 import { freeRoam, hasObstacles, onCourse } from './mode'
+import { rampObstacles } from './ramp'
 import { STREAK_KMH } from './records'
 
 // The skate simulation: plain mutable state stepped once per frame, no React.
@@ -436,7 +437,9 @@ function collide(uPrev: number) {
   const s = sim.street
   const kb = Math.floor(sim.u / BLOCK)
   if (!hasObstacles(`${s.seed}:${kb}`)) return
-  for (const ob of obstaclesFor(s.seed, kb, s.width, onCourse())) {
+  const course = onCourse()
+  const all = obstaclesFor(s.seed, kb, s.width, course)
+  for (const ob of course ? all : rampObstacles(all, s.seed, kb, sim.distance)) {
     if (sim.hits.has(ob.id) || sim.cleared.has(ob.id)) continue
     const latHit = Math.abs(sim.lat - ob.s) < ob.w / 2 + BODY_HALF
     if (!latHit) continue

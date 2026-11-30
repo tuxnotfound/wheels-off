@@ -7,6 +7,7 @@ import { cardboardTex, hazardTex } from '../look/textures'
 import { M } from './parts'
 import { sim } from '../game/sim'
 import { hasObstacles, keepClear, useMode } from '../game/mode'
+import { rampObstacles } from '../game/ramp'
 import { input } from '../player/input'
 import { obstaclesFor } from './streetGen'
 import type { Obstacle } from './streetGen'
@@ -135,18 +136,24 @@ export function ObstacleView({ ob, k }: { ob: Obstacle; k: number }) {
   )
 }
 
-/** A block's obstacles. Free roam's rules clear them, and the block stays clear after it (see mode.ts). */
+/** A block's obstacles. Free roam's rules clear them, and the block stays clear after it (see
+ * mode.ts); in arcade, a run's ramp leaves some out (ramp.ts). */
 export function BlockObstacles({ seed, k, width }: { seed: number; k: number; width: number }) {
   const key = `${seed}:${k}`
   const mode = useMode((s) => s.mode)
   const free = mode === 'free' || !input.started // free roam, or the landing page's attract ride
   // on the time trial's course, its walls stand here too
   const course = mode === 'trial' && input.started
-  const obstacles = useMemo(() => obstaclesFor(seed, k, width, course), [seed, k, width, course])
+  const clear = !hasObstacles(key, free)
+  const obstacles = useMemo(() => {
+    if (clear) return []
+    const all = obstaclesFor(seed, k, width, course)
+    return course ? all : rampObstacles(all, seed, k, sim.distance)
+  }, [seed, k, width, course, clear])
   // re-marked on every switch of mode, since switching into free roam forgets the marks
   useLayoutEffect(() => {
     if (free) keepClear(key)
   }, [free, mode, key])
-  if (!hasObstacles(key, free)) return null
+  if (clear) return null
   return obstacles.map((ob) => <ObstacleView key={ob.id} ob={ob} k={k} />)
 }

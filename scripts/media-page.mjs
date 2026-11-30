@@ -65,13 +65,14 @@ export const ride = (page) => page.evaluate(() => ({ score: window.__sim.score, 
 
 /**
  * The rider, in the page, on the game's own modules: once the ride is the player's, it picks a
- * line across the street that a jump can take for the obstacles in the next 32 m, and jumps at
- * the middle of the window that clears every obstacle met in the air (half the jumps kickflips).
- * Run it with page.evaluate(rider).
+ * line across the street that a jump can take for the obstacles in the next 32 m (those the
+ * arcade's ramp keeps), and jumps at the middle of the window that clears every obstacle met in
+ * the air (half the jumps kickflips). Run it with page.evaluate(rider).
  */
 export function rider() {
   return import('/src/world/streetGen.ts').then(async ({ obstaclesFor, laneLimit }) => {
     const { hasObstacles } = await import('/src/game/mode.ts')
+    const { rampObstacles } = await import('/src/game/ramp.ts')
     const { input, touchSteer } = await import('/src/player/input.ts')
     const { BLOCK } = await import('/src/world/worldConfig.ts')
     const sim = window.__sim
@@ -94,7 +95,7 @@ export function rider() {
       const soon = []
       for (const k of [kb, kb + 1]) {
         if (!hasObstacles(`${s.seed}:${k}`)) continue
-        for (const ob of obstaclesFor(s.seed, k, s.width, false)) {
+        for (const ob of rampObstacles(obstaclesFor(s.seed, k, s.width, false), s.seed, k, sim.distance)) {
           if (ob.u + ob.d / 2 + BOARD > sim.u && ob.u - sim.u < 32 && !sim.cleared.has(ob.id)) soon.push(ob)
         }
       }

@@ -41,7 +41,9 @@ show their names only. Upright, the chase camera sits closer and lower (`CHASE_T
   adds the combo (an ollie over the third obstacle in a row scores 3, a kickflip double), and
   the points pop up in gold over the trick's name. A kickflip over nothing scores nothing.
   Hitting an obstacle is a wipeout (the word varies: BAILED!, SLAMMED!, ATE IT! and more)
-  that ends the run: score and combo go back to 0. FULL SPEED! pops up when the speedster
+  that ends the run: score and combo go back to 0. A run starts on quieter streets: 40% of
+  the obstacles at first, all of them about a minute in (1 km), and quiet again after each
+  wipeout, once the blocks already in view pass (`src/game/ramp.ts`). FULL SPEED! pops up when the speedster
   clock starts (above 58 km/h), unless a streak broke less than 5 s before.
 - **P** pause: the pause card, with how to play and the top of each leaderboard, of all time
   and this week (P to play on); below it, the other two modes to try, as smaller copies
