@@ -6,10 +6,23 @@ import type { Env } from './leaderboard'
 import { portalOrigin, preflight, withCors } from './cors'
 
 // The Worker behind the game. It sees every request (run_worker_first in wrangler.toml):
-// plain http and www redirect to the one URL, /api/* is the API every player shares, and
-// everything else is the built game (dist), served through the assets binding.
+// plain http and www redirect to the one URL, short addresses redirect to the game with their
+// ref, /api/* is the API every player shares, and everything else is the built game (dist),
+// served through the assets binding.
 
 const APEX = 'playwheelsoff.com'
+
+// Short addresses for places where a link can't be clicked, so viewers type it off the screen:
+// each sends to the game with its ref, so the play tracker tells those players from `direct`.
+// 302, not 301, so a browser never caches where one goes.
+const SHORT: Record<string, string> = {
+  '/tt': 'tiktok',
+}
+
+/** The short address's ref, case and a trailing slash ignored, or undefined. */
+function shortRef(path: string): string | undefined {
+  return SHORT[path.toLowerCase().replace(/\/$/, '')]
+}
 
 function route(path: string, request: Request, env: Env): Promise<Response> | Response {
   if (path === '/api/challenge') return challenge(request, env)
@@ -30,6 +43,8 @@ export default {
       url.hostname = APEX
       return Response.redirect(url.href, 301)
     }
+    const ref = shortRef(url.pathname)
+    if (ref) return Response.redirect(new URL(`/?ref=${ref}`, url).href, 302)
     if (url.pathname.startsWith('/api/')) {
       // a portal build calls from the portal's host (worker/cors.ts)
       const origin = portalOrigin(request, env.CORS_ORIGINS)
