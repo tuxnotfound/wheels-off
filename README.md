@@ -288,13 +288,14 @@ on `/?week=2026-W50` (the cherry tree town), with `.landing__go`, `.landing__chi
 `.landing__start` and `.marquee` hidden so only the title stays over the ride.
 For search engines the head carries a canonical link to the bare URL, so `?ref=` links count
 as one page, next to `public/robots.txt` and a one-page `public/sitemap.xml`. Shared runs link
-to `/?ref=share`.
+to `/?ref=share`. `/tt` redirects to `/?ref=tiktok`, the address typed off TikTok clips, where no
+link can be clicked (`SHORT` in `worker/index.ts`).
 Open `/?vrm=<file under public/art/>` to try a VRM character without editing the manifest.
 
 ## Deploy
 
 The game runs on a Cloudflare Worker, `wheels-off` (`wrangler.toml`): the built game in `dist`
-as static assets, and `worker/` for `/api/*` only. Workers Builds deploys it from GitHub on
+as static assets, and `worker/` for `/api/*` and the short addresses. Workers Builds deploys it from GitHub on
 each push to `main`, with `npm run build` as the build command and `npx wrangler deploy` as
 the deploy command (both in the Worker's build settings in the dashboard). It is live at
 https://playwheelsoff.com, a custom domain in `wrangler.toml`; workers.dev is off.
