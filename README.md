@@ -41,15 +41,17 @@ show their names only. Upright, the chase camera sits closer and lower (`CHASE_T
   adds the combo (an ollie over the third obstacle in a row scores 3, a kickflip double), and
   the points pop up in gold over the trick's name. A kickflip over nothing scores nothing.
   Hitting an obstacle is a wipeout (the word varies: BAILED!, SLAMMED!, ATE IT! and more)
-  that ends the run: score and combo go back to 0. FULL SPEED! pops up when the speedster
+  that ends the run: score and combo go back to 0. A run starts on quieter streets: 40% of
+  the obstacles at first, all of them about a minute in (1 km), and quiet again after each
+  wipeout, once the blocks already in view pass (`src/game/ramp.ts`). FULL SPEED! pops up when the speedster
   clock starts (above 58 km/h), unless a streak broke less than 5 s before.
 - **P** pause: the pause card, with how to play and the top of each leaderboard, of all time
-  and this week (P or Esc to play on); below it, the other two modes to try, as smaller copies
+  and this week (P to play on); below it, the other two modes to try, as smaller copies
   of the landing page's cards with their keys (A arcade, F free roam, T time trial), which can
   also be clicked. The P and M chips in the corner show both keys during the ride. **R** high scores: both leaderboards in full, from anywhere,
-  this week's first (← → or A D switch to all time; R to go back, Esc to ride). A run that
+  this week's first (← → or A D switch to all time; R to go back, P to ride). A run that
   makes a leaderboard asks for a name 1.5 s after the wipeout, once WIPEOUT has played: Enter
-  signs it (as John Doe when blank), Esc skips it and the run goes on no board. The same card offers the run to share: a post on X with
+  signs it (as John Doe when blank), the skip button skips it and the run goes on no board. The same card offers the run to share: a post on X with
   the line and the link filled in, or the same copied for anywhere else.
 - **M** music on or off (remembered in this browser). Before the first key press or click the
   browser keeps it silent, so M then starts it rather than turning it off.
@@ -64,7 +66,7 @@ show their names only. Upright, the chase camera sits closer and lower (`CHASE_T
   and a respawn 25 m before the turn at cruising speed (the clock runs on). A countdown, then
   GO; a wipeout only costs speed. T mid-ride goes back to the start line, as does the restart
   chip in the corner (it can be clicked, and never takes the keyboard's focus). At the
-  finish, a time that makes the week's top 10 asks for a name (Enter signs, Esc skips), with
+  finish, a time that makes the week's top 10 asks for a name (Enter signs, the skip button skips), with
   the run to share. A gold ghost rides along: the fastest run you know of this week, the
   board's leader or your own best if it's faster (a best you didn't sign). G turns it off and
   on (remembered in this browser; the ghost chip in the corner too). On the pause card, A, F and T switch between the three modes.

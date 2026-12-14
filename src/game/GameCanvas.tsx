@@ -18,6 +18,7 @@ import { childStreet, sim, stepSim, upcomingTurn } from './sim'
 import type { Street } from './sim'
 import { useHud } from './hudStore'
 import { beatRecords, beating, endRun, records } from './records'
+import { newRun } from './ramp'
 import { rankFor, refreshBoards, worldRecord } from './leaderboard'
 import { askForName, isPaused, showResult } from './arcadeStore'
 import type { PendingRun, Ranks } from './arcadeStore'
@@ -144,6 +145,8 @@ function SimDriver() {
       sim.score = 0
       sim.combo = 0
     }
+    // a run starts on quieter streets, here and after each wipeout (ramp.ts)
+    if (back || (arcade && wipeout)) newRun(sim.distance)
     if (sim.score !== hud.score) patch.score = sim.score
     if (sim.combo !== hud.combo) patch.combo = sim.combo
     if (arcade) beatRecords(sim.score, sim.streak, sim.time)
