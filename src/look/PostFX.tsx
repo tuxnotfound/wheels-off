@@ -52,7 +52,7 @@ const frag = /* glsl */ `
     float width = mix(0.18, 0.42, h2);
     float line = 1.0 - smoothstep(width * 0.6, width, f);
     float start = mix(0.5, 0.72, h1);
-    // on a tall screen (a phone held upright) none cross the touch pad along the bottom
+    // on a tall screen (a phone held upright) none cross the slider along the bottom
     float pad = aspect < 1.0 ? smoothstep(0.17, 0.3, q.y) : 1.0;
     return lit * line * smoothstep(start, start + 0.32, r) * pad;
   }
@@ -227,7 +227,10 @@ const SETTLE = 2 // seconds of frames before any counts: shaders compile, the ar
 const STEP = 0.8 // the least a step cuts: it keeps at most this much of the pixels drawn
 const MAX_CUT = 0.3 // the most a step cuts: it keeps at least this much
 
-export function PostFX({ barrel = 0.22, thickness = 2.1 }: { barrel?: number; thickness?: number }) {
+/** The lens's barrel: what the slider (TouchControls.tsx) undoes to put its knob under the kid. */
+export const BARREL = 0.22
+
+export function PostFX({ barrel = BARREL, thickness = 2.1 }: { barrel?: number; thickness?: number }) {
   const gl = useThree((s) => s.gl)
   const size = useThree((s) => s.size)
   const dpr = useThree((s) => s.viewport.dpr)

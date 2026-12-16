@@ -5,16 +5,17 @@ import { BlockView } from '../world/Block'
 import type { BlockDesc } from '../world/Block'
 import { Skater } from '../player/Skater'
 import { input, installInput } from '../player/input'
+import { touchDevice } from '../player/touch'
 import { Sky } from '../look/Sky'
-import { PostFX, canvasDpr, useResolution } from '../look/PostFX'
+import { BARREL, PostFX, canvasDpr, useResolution } from '../look/PostFX'
 import { Petals } from '../look/Petals'
 import { Dust } from '../look/Dust'
 import { setTreeSun } from '../world/Tree3D'
 import { toonMat } from '../look/materials'
 import { FOG, LIGHT, SUN_DIR } from '../look/timeOfDay'
-import { branchOpen, streetName } from '../world/streetGen'
+import { branchOpen, laneLimit, streetName } from '../world/streetGen'
 import { AHEAD, BEHIND, BEHIND_LANDING, BLOCK, BRANCH_DEPTH, DIR } from '../world/worldConfig'
-import { childStreet, sim, stepSim, upcomingTurn } from './sim'
+import { childStreet, laneNow, sim, stepSim, upcomingTurn } from './sim'
 import type { Street } from './sim'
 import { useHud } from './hudStore'
 import { beatRecords, beating, endRun, records } from './records'
@@ -28,7 +29,7 @@ import { autopilot } from './autopilot'
 import { pacer } from './pacer'
 import { tickAds } from '../ads/ads'
 import { playRode, playRunEnded, playStarted } from './plays'
-import { trackpadTick } from './TouchControls'
+import { SLIDER_SAMPLES, sliderTick, sliderView } from './TouchControls'
 import { TrialView } from '../world/TrialView'
 
 const damp = (a: number, b: number, lambda: number, dt: number) => a + (b - a) * (1 - Math.exp(-lambda * dt))
@@ -42,6 +43,19 @@ function wrap(a: number): number {
 
 /** Smoothed camera anchor in world space: trails the skater's position and heading. */
 const anchor = { x: sim.px, z: sim.pz, yaw: sim.heading }
+
+/**
+ * On a touch screen the kid rides across the screen, over the slider's knob (TouchControls.tsx):
+ * the camera follows only the fraction `f` of the kid's line across the street, just enough that the
+ * widest street's lane fits the screen (laneOnScreen sets it).
+ */
+const lane = { f: 0 }
+
+/** What the anchor trails: the kid; on a touch screen, once the ride is the player's, a point between them and the street's middle. */
+function followed(): [number, number] {
+  const off = touchDevice && input.started ? (1 - lane.f) * sim.lat : 0
+  return [sim.px - Math.cos(sim.heading) * off, sim.pz - Math.sin(sim.heading) * off]
+}
 
 function desc(s: Street, k: number): BlockDesc {
   const f = DIR[s.dir]
@@ -104,7 +118,7 @@ function SimDriver() {
   useFrame(({ camera }, dt) => {
     if (isPaused()) return // the pause screen, a name being typed or a result: the world holds still
     if (!input.started) autopilot()
-    else trackpadTick() // on a touch screen, the thumb's line and pedal (TouchControls.tsx)
+    else sliderTick() // on a touch screen, the slider's line (TouchControls.tsx)
     const mode = useMode.getState().mode
     if (input.started && mode === 'trial') {
       // the time trial holds the kid on the start line until GO, then times the run
@@ -223,14 +237,16 @@ function World() {
     if (sim.resets !== resets.current) {
       // the kid was put back on the start line: the camera and the blocks jump with them
       resets.current = sim.resets
-      anchor.x = sim.px
-      anchor.z = sim.pz
+      const [fx, fz] = followed()
+      anchor.x = fx
+      anchor.z = fz
       anchor.yaw = sim.heading
       sig.current = signature()
       setBlocks(buildBlocks())
     }
-    anchor.x = damp(anchor.x, sim.px, 7, dt)
-    anchor.z = damp(anchor.z, sim.pz, 7, dt)
+    const [fx, fz] = followed()
+    anchor.x = damp(anchor.x, fx, 7, dt)
+    anchor.z = damp(anchor.z, fz, 7, dt)
     anchor.yaw += wrap(sim.heading - anchor.yaw) * (1 - Math.exp(-4.5 * dt))
     const c = Math.cos(anchor.yaw)
     const s = Math.sin(anchor.yaw)
@@ -320,7 +336,7 @@ const LANDING = { r: 5.4, h: 1.15, fov: 52, drift: 0.6, off: 1.9, aim: 0.95, aim
 // the chase: behind (d) and above (h) the kid, aimed at y down the street; fov is the base field
 // of view (vertical, as three.js counts it), widened by `widen` degrees per m/s over 8. A tall
 // screen (a phone held upright) sits closer and lower, so the kid fills more of a narrow screen
-// and rides above the touch pad, and widens less with speed. On a wide screen the kid was about
+// and rides above the slider, and widens less with speed. On a wide screen the kid was about
 // 60 px tall at 720p from 7.6 m back; 6.2 m back and less widening make them a third bigger.
 const CHASE = { d: 6.2, h: 2.55, y: 1.05, fov: 72, widen: 0.6 }
 const CHASE_TALL = { d: 5.2, h: 2.3, y: 0.9, fov: 70, widen: 0.4 }
@@ -329,11 +345,71 @@ const SWING_TIME = 1.5 // seconds
 const lerp = (a: number, b: number, t: number) => a + (b - a) * t
 const ease = (t: number) => t * t * (3 - 2 * t)
 
+const chaseCam = new THREE.PerspectiveCamera()
+const lanePt = new THREE.Vector3()
+const laneXs = new Float32Array(SLIDER_SAMPLES)
+const WIDEST = laneLimit(8) // a main street's lane (widthForSeed tops out at 8 m)
+const LANE_MARGIN = 40 // px kept between the widest lane's ends and the screen's edges
+
+/** Where a point in normalized device coordinates shows across the screen (CSS px), through the lens (PostFX). */
+function lensX(x: number, y: number, aspect: number, w: number) {
+  // the lens shows the scene's point p at the screen's q, where q·k(q) = p
+  const edge = 1 + BARREL * (aspect * aspect + 1)
+  const px = x * aspect
+  let qx = px
+  let qy = y
+  for (let j = 0; j < 4; j++) {
+    const k = (1 + BARREL * (qx * qx + qy * qy)) / edge
+    qx = px / k
+    qy = y / k
+  }
+  return ((qx / aspect + 1) / 2) * w
+}
+
+/**
+ * Tells the slider (TouchControls.tsx), in CSS px across the screen, where the kid is, through the
+ * camera as it is this frame, and where the lane lies on the ground at the kid's depth for each
+ * line the kid can ride once the camera has followed them there (lane.f), through the chase
+ * camera without its roll or shake. Run once the camera is set for the frame.
+ */
+function laneOnScreen(camera: THREE.PerspectiveCamera, C: typeof CHASE, fov: number, y: number, w: number, h: number) {
+  const aspect = w / h
+  // the kid, in the anchor's frame
+  const c = Math.cos(anchor.yaw)
+  const s = Math.sin(anchor.yaw)
+  const dx = sim.px - anchor.x
+  const dz = sim.pz - anchor.z
+  const kx = dx * c + dz * s
+  const kz = -dx * s + dz * c
+  camera.updateMatrixWorld()
+  lanePt.set(kx, sim.y, kz).project(camera)
+  const kid = lensX(lanePt.x, lanePt.y, aspect, w)
+
+  chaseCam.fov = fov
+  chaseCam.aspect = aspect
+  chaseCam.updateProjectionMatrix()
+  chaseCam.position.set(0, C.h + y * 0.4, C.d)
+  chaseCam.lookAt(0, C.y + y * 0.3, -7)
+  chaseCam.updateMatrixWorld()
+  // across the camera at the kid's depth, not across the street: the camera's yaw lags through a
+  // corner, and this way the slider holds still through the turn
+  const at = (d: number) => {
+    lanePt.set(d, 0, kz).project(chaseCam)
+    return lensX(lanePt.x, lanePt.y, aspect, w)
+  }
+  const mid = at(0)
+  lane.f = Math.max(0, 1 - (w / 2 - LANE_MARGIN) / (at(WIDEST) - mid))
+  const lim = laneNow()
+  for (let i = 0; i < SLIDER_SAMPLES; i++) laneXs[i] = at((1 - lane.f) * (-lim + (2 * lim * i) / (SLIDER_SAMPLES - 1)))
+  sliderView(lim, laneXs, kid)
+}
+
 /** Chase camera in the anchor's frame: widens with speed, rises on ollies, rolls into carves. */
 function CameraRig() {
   const camera = useThree((s) => s.camera) as THREE.PerspectiveCamera
   const wide = useThree((s) => s.size.width > s.size.height * 1.2)
   const tall = useThree((s) => s.size.height > s.size.width)
+  const size = useThree((s) => s.size)
   const st = useRef({ fov: 74, y: 0, roll: 0, landing: 1, way: 0 }).current
   // dev-only handle for test scripts (ad readability probes)
   if (import.meta.env.DEV) Object.assign(window, { __camera: camera })
@@ -389,6 +465,7 @@ function CameraRig() {
       camera.fov = fov
       camera.updateProjectionMatrix()
     }
+    if (touchDevice) laneOnScreen(camera, C, st.fov, st.y, size.width, size.height)
   })
   return null
 }
