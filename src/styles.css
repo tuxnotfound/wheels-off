@@ -1777,54 +1777,97 @@ kbd {
   }
 }
 
-/* the trackpad on a touch screen (src/game/TouchControls.tsx): across the bottom, over the canvas
-   and under the HUD, whose buttons stay on top. It only steers; it's kept faint, so the street
-   shows through. */
-.pad {
+/* the slider on a touch screen (src/game/TouchControls.tsx): centered along the bottom, over the
+   canvas and under the HUD, whose buttons stay on top. Its ends are the curbs; --half (half the
+   track's length) and --x (the knob, right of the middle) are written each frame. The box around
+   the track is taller than it and reaches past its ends, for a thumb. */
+.slider {
+  --half: 140px;
+  --x: 0px;
   position: fixed;
-  left: 0;
-  right: 0;
-  bottom: 0;
-  height: 15vh;
+  left: 50%;
+  bottom: calc(env(safe-area-inset-bottom, 0px) + 14px);
+  width: calc(2 * var(--half) + 64px);
+  height: 80px;
+  transform: translateX(-50%);
   z-index: 5;
   touch-action: none;
   user-select: none;
   -webkit-user-select: none;
   -webkit-touch-callout: none;
-  background: rgb(253 250 242 / 0.05);
-  border-top: 1px solid rgb(253 250 242 / 0.35);
 }
 
-.pad--covered {
+.slider--covered {
   visibility: hidden;
 }
 
-.pad__hint {
+.slider__track {
   position: absolute;
+  left: 50%;
+  top: 34px;
+  width: calc(2 * var(--half));
+  height: 10px;
+  margin-top: -5px;
+  transform: translateX(-50%);
+  background: rgb(253 250 242 / 0.4);
+  border: 2px solid rgb(35 49 46 / 0.6);
+  border-radius: 5px;
+  pointer-events: none;
+}
+
+/* the curbs: a post at each end */
+.slider__track::before,
+.slider__track::after {
+  content: '';
+  position: absolute;
+  top: -8px;
+  width: 4px;
+  height: 22px;
+  background: var(--bubble);
+  border: 2px solid var(--ink);
+  border-radius: 3px;
+}
+
+.slider__track::before {
+  left: -5px;
+}
+
+.slider__track::after {
+  right: -5px;
+}
+
+.slider__knob {
+  position: absolute;
+  left: 50%;
+  top: 34px;
+  width: 40px;
+  height: 40px;
+  margin: -20px 0 0 -20px;
+  transform: translateX(var(--x));
+  background: var(--bubble);
+  border: 3px solid var(--ink);
+  border-radius: 50%;
+  box-shadow: 2px 3px 0 var(--ink);
+  opacity: 0.8;
+  pointer-events: none;
+}
+
+.slider__knob--held {
+  transform: translateX(var(--x)) scale(1.15);
+  opacity: 1;
+}
+
+.slider__hint {
+  position: absolute;
+  left: 50%;
+  bottom: 2px;
+  transform: translateX(-50%);
+  white-space: nowrap;
   font-family: var(--arcade);
   font-size: 8px;
   color: var(--bubble);
   text-shadow: 1px 1px 0 var(--ink);
-  opacity: 0.55;
-  pointer-events: none;
-}
-
-
-.pad__hint {
-  left: 50%;
-  top: 70%;
-  transform: translate(-50%, -50%);
-  white-space: nowrap;
-}
-
-.pad__mark {
-  position: absolute;
-  width: 44px;
-  height: 44px;
-  margin: -22px 0 0 -22px;
-  background: rgb(253 250 242 / 0.15);
-  border: 2px solid rgb(253 250 242 / 0.6);
-  border-radius: 50%;
+  opacity: 0.7;
   pointer-events: none;
 }
 
@@ -1839,7 +1882,7 @@ kbd {
   }
 }
 
-/* with the pad on screen, what sat at the bottom of the HUD rides just above it */
+/* with the slider on screen, what sat at the bottom of the HUD rides above its band (the old pad's 15vh, clear of the slider's box) */
 @media (hover: none) and (pointer: coarse) {
   .hud-keys {
     top: auto;

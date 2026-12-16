@@ -154,6 +154,11 @@ export const sim = {
   resets: 0, // bumped by resetToStart, so the camera and the blocks jump with the kid
 }
 
+/** How far the kid rides from the street's middle toward either curb; through a corner, the narrower street's. */
+export function laneNow(): number {
+  return sim.arc ? Math.min(laneLimit(sim.street.width), laneLimit(sim.arc.to.width)) : laneLimit(sim.street.width)
+}
+
 /** Whether a side street can be taken: it opens there (on the time trial's course, only its own turns do). */
 function canTurn(street: Street, k: number, side: number): boolean {
   return branchOpen(street.seed, k, side, onCourse())
@@ -348,7 +353,7 @@ export function stepSim(dtRaw: number) {
   sim.streak = streaking ? sim.streak + dt : 0
 
   // --- lateral carve, softly held inside the lane ---
-  const lim = sim.arc ? Math.min(laneLimit(sim.street.width), laneLimit(sim.arc.to.width)) : laneLimit(sim.street.width)
+  const lim = laneNow()
   const steer = bailing ? 0 : input.x * (sim.grounded ? 1 : 0.55)
   sim.latVel = damp(sim.latVel, steer * LAT_SPEED * Math.min(1, sim.speed / 4), 9, dt)
   sim.lat += sim.latVel * dt

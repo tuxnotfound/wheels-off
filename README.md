@@ -17,7 +17,7 @@ Keys that leave or move around the page (Cmd, Ctrl, Alt, Shift, Tab, Esc) never 
 On a phone or tablet (a touch screen with no mouse) the modes are tapped and the keys row is
 left out; on a narrow screen (a phone held upright) or a short one (on its side) the mode cards
 show their names only. Upright, the chase camera sits closer and lower (`CHASE_TALL` in
-`GameCanvas.tsx`), so the kid reads big on a narrow screen and rides above the trackpad.
+`GameCanvas.tsx`), so the kid reads big on a narrow screen and rides above the slider.
 
 ## Controls
 
@@ -25,13 +25,16 @@ show their names only. Upright, the chase camera sits closer and lower (`CHASE_T
   top speed on their own (4.5 m/s², top speed in about 3.8 s) and holds it. Nothing pushes or
   brakes; W and S do nothing. A wipeout, or a missed turn in the time trial, brings the kid to a
   stop, and they get going again. The attract ride under the landing page still cruises.
-- **On a phone, held upright** (`src/game/TouchControls.tsx`): a faint trackpad across the
-  bottom 15% of the screen. Across the pad is across the street: the kid rides to the spot under
-  the thumb, curb to curb. The pad's outer tenth on each side is the curb, and a thumb there into
-  an intersection turns that way. Lifting the
-  thumb and landing it again within 0.6 s is an ollie, twice quickly a kickflip; through the lift
-  the kid keeps their line. A second finger's tap ollies too. The pad claims its touches, so iOS
-  raises no magnifier, and it stays, hidden, under a card while a thumb is still down. The HUD's
+- **On a phone, held upright** (`src/game/TouchControls.tsx`): a slider centered along the
+  bottom. Its ends are the curbs, at one scale on every street, so an alley's slider is shorter
+  than a main street's (86% of the screen's width at its longest, 440 px at most). Where the knob
+  is, the kid rides: the thumb puts the knob there, and it stays when the thumb lifts, so the kid
+  holds that line until the thumb moves it (a corner or a wipeout can push them off; they ride
+  back). Until the first touch the knob shows where the kid is. A thumb held in the slider's
+  outer tenth or past its end turns into that side street. Lifting the thumb and landing it
+  again within 0.6 s is an ollie, twice quickly a kickflip; that landing doesn't move the knob.
+  A second finger's tap ollies too. The slider claims its touches, so iOS raises no magnifier,
+  and it stays, hidden, under a card while a thumb is still down. The HUD's
   pause and music chips sit just above it and take taps, and every card has buttons where the
   keyboard has keys (roll on, back, sign, skip, go again), pinned to the bottom of the screen
   while a tall card scrolls, and deaf to taps for its first 0.5 s.
@@ -175,9 +178,9 @@ show their names only. Upright, the chase camera sits closer and lower (`CHASE_T
 - **`src/game/TouchControls.tsx`, `src/player/touch.ts`**: the ride on a touch screen. `touchDevice`
   is the same `(hover: none) and (pointer: coarse)` query the styles use. The controls feed the
   same `input` as the keys (`touchSteer` and `jumpPress` in `src/player/input.ts`), so the sim
-  doesn't know which drove it; `trackpadTick` steers toward the thumb's line each frame. Only the
-  keys' steer (`input.turnX`) asks to turn into a side street: a thumb's steer is fractional and
-  only corrects the line, so the pad asks at its edge, through `steerSide`. They sit over the canvas and under the HUD, and go while a
+  doesn't know which drove it; `sliderTick` steers toward the knob's line each frame and moves
+  the knob. Only the keys' steer (`input.turnX`) asks to turn into a side street: a thumb's steer
+  is fractional and only corrects the line, so the slider asks at its ends (`askTurn`). They sit over the canvas and under the HUD, and go while a
   card covers the ride. On a touch screen the renderer starts without supersampling, at the
   screen's own resolution (capped at 2x), for a phone's GPU.
 - **`src/game/mode.ts`**: the mode: arcade, free roam or the time trial. In free roam the sim skips obstacles,

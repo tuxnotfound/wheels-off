@@ -28,7 +28,7 @@ import { autopilot } from './autopilot'
 import { pacer } from './pacer'
 import { tickAds } from '../ads/ads'
 import { playRode, playRunEnded, playStarted } from './plays'
-import { trackpadTick } from './TouchControls'
+import { sliderTick } from './TouchControls'
 import { TrialView } from '../world/TrialView'
 
 const damp = (a: number, b: number, lambda: number, dt: number) => a + (b - a) * (1 - Math.exp(-lambda * dt))
@@ -104,7 +104,7 @@ function SimDriver() {
   useFrame(({ camera }, dt) => {
     if (isPaused()) return // the pause screen, a name being typed or a result: the world holds still
     if (!input.started) autopilot()
-    else trackpadTick() // on a touch screen, the thumb's line and pedal (TouchControls.tsx)
+    else sliderTick() // on a touch screen, the slider's line (TouchControls.tsx)
     const mode = useMode.getState().mode
     if (input.started && mode === 'trial') {
       // the time trial holds the kid on the start line until GO, then times the run
@@ -320,7 +320,7 @@ const LANDING = { r: 5.4, h: 1.15, fov: 52, drift: 0.6, off: 1.9, aim: 0.95, aim
 // the chase: behind (d) and above (h) the kid, aimed at y down the street; fov is the base field
 // of view (vertical, as three.js counts it), widened by `widen` degrees per m/s over 8. A tall
 // screen (a phone held upright) sits closer and lower, so the kid fills more of a narrow screen
-// and rides above the touch pad, and widens less with speed. On a wide screen the kid was about
+// and rides above the slider, and widens less with speed. On a wide screen the kid was about
 // 60 px tall at 720p from 7.6 m back; 6.2 m back and less widening make them a third bigger.
 const CHASE = { d: 6.2, h: 2.55, y: 1.05, fov: 72, widen: 0.6 }
 const CHASE_TALL = { d: 5.2, h: 2.3, y: 0.9, fov: 70, widen: 0.4 }

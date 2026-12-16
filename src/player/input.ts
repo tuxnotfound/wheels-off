@@ -1,9 +1,9 @@
 // Keyboard state as a plain module: read by the sim every frame, no React. On a touch screen the
-// touch pad (src/game/TouchControls.tsx) adds to it: a thumb's steer and its taps.
+// slider (src/game/TouchControls.tsx) adds to it: a thumb's steer and its taps.
 export const input = {
   x: 0, // -1 left .. 1 right
   turnX: 0, // the keys' steer alone, -1, 0 or 1: what asks to turn into a side street. A thumb's
-  // steer is fractional and only corrects the line; the touch pad's edge asks through steerSide
+  // steer is fractional and only corrects the line; the slider's ends ask through steerSide
   z: 0, // 1 push, -1 brake
   jumpBuffer: 0, // seconds left on a buffered jump press
   flipBuffer: 0, // seconds left on a second, quick jump press (kickflip)
@@ -47,14 +47,21 @@ export function jumpPress() {
   }
 }
 
-/** A thumb's steer, -1 left to 1 right. Past half way it also asks for the side street that way, as a held A or D does. */
-export function touchSteer(x: number) {
+/**
+ * A thumb's steer, -1 left to 1 right. Past half way it also asks for the side street that way, as
+ * a held A or D does (the scripted rider's thumb, scripts/media-page.mjs); the slider passes
+ * `turns` false and asks only at its ends.
+ */
+export function touchSteer(x: number, turns = true) {
   touch.x = clamp1(x)
-  if (Math.abs(x) > 0.5) {
-    input.steerSide = Math.sign(x)
-    input.steerBuffer = 0.5
-  }
+  if (turns && Math.abs(x) > 0.5) askTurn(Math.sign(x))
   recompute()
+}
+
+/** Asks for the side street that way at the next intersection, for half a second, as a press of A or D does. */
+export function askTurn(side: number) {
+  input.steerSide = side
+  input.steerBuffer = 0.5
 }
 
 
@@ -78,14 +85,8 @@ export function installInput() {
     }
     held.add(k)
     if (k === ' ') jumpPress()
-    if (LEFT.includes(k)) {
-      input.steerSide = -1
-      input.steerBuffer = 0.5
-    }
-    if (RIGHT.includes(k)) {
-      input.steerSide = 1
-      input.steerBuffer = 0.5
-    }
+    if (LEFT.includes(k)) askTurn(-1)
+    if (RIGHT.includes(k)) askTurn(1)
     recompute()
   })
   window.addEventListener('keyup', (e) => {

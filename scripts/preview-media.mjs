@@ -21,7 +21,7 @@ const TAKES = 3
 
 // covers carry the game's title and nothing else
 const COVER_CSS = 'body * { visibility: hidden !important; } .game-canvas, .game-canvas *, .landing__title, .landing__title * { visibility: visible !important; }'
-const RIDE_CSS = '.hud-keys, .pad__hint { visibility: hidden !important; }'
+const RIDE_CSS = '.hud-keys, .slider__hint { visibility: hidden !important; }'
 
 try {
   execFileSync('ffmpeg', ['-version'], { stdio: 'ignore' })
