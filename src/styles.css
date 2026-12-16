@@ -1777,19 +1777,21 @@ kbd {
   }
 }
 
-/* the slider on a touch screen (src/game/TouchControls.tsx): centered along the bottom, over the
-   canvas and under the HUD, whose buttons stay on top. Its ends are the curbs; --half (half the
-   track's length) and --x (the knob, right of the middle) are written each frame. The box around
-   the track is taller than it and reaches past its ends, for a thumb. */
+/* the slider on a touch screen (src/game/TouchControls.tsx): along the bottom, over the canvas and
+   under the HUD, whose buttons stay on top. Its ends sit under the curbs and its knob under the kid:
+   --left (the box's left edge), --len (the track's length) and --x (the knob, from the box's left
+   edge) are written each frame. The box is taller than the track and reaches 32px past its ends,
+   for a thumb. */
 .slider {
-  --half: 140px;
-  --x: 0px;
+  --left: 0px;
+  --len: 280px;
+  --x: 172px;
   position: fixed;
-  left: 50%;
+  left: 0;
   bottom: calc(env(safe-area-inset-bottom, 0px) + 14px);
-  width: calc(2 * var(--half) + 64px);
+  width: calc(var(--len) + 64px);
   height: 80px;
-  transform: translateX(-50%);
+  transform: translateX(var(--left));
   z-index: 5;
   touch-action: none;
   user-select: none;
@@ -1803,12 +1805,11 @@ kbd {
 
 .slider__track {
   position: absolute;
-  left: 50%;
+  left: 32px;
   top: 34px;
-  width: calc(2 * var(--half));
+  width: var(--len);
   height: 10px;
   margin-top: -5px;
-  transform: translateX(-50%);
   background: rgb(253 250 242 / 0.4);
   border: 2px solid rgb(35 49 46 / 0.6);
   border-radius: 5px;
@@ -1838,7 +1839,7 @@ kbd {
 
 .slider__knob {
   position: absolute;
-  left: 50%;
+  left: 0;
   top: 34px;
   width: 40px;
   height: 40px;

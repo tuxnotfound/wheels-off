@@ -25,12 +25,14 @@ show their names only. Upright, the chase camera sits closer and lower (`CHASE_T
   top speed on their own (4.5 m/s², top speed in about 3.8 s) and holds it. Nothing pushes or
   brakes; W and S do nothing. A wipeout, or a missed turn in the time trial, brings the kid to a
   stop, and they get going again. The attract ride under the landing page still cruises.
-- **On a phone, held upright** (`src/game/TouchControls.tsx`): a slider centered along the
-  bottom. Its ends are the curbs, at one scale on every street, so an alley's slider is shorter
-  than a main street's (86% of the screen's width at its longest, 440 px at most). Where the knob
-  is, the kid rides: the thumb puts the knob there, and it stays when the thumb lifts, so the kid
-  holds that line until the thumb moves it (a corner or a wipeout can push them off; they ride
-  back). Until the first touch the knob shows where the kid is. A thumb held in the slider's
+- **On a phone, held upright** (`src/game/TouchControls.tsx`): a slider along the bottom, as
+  wide as the street, with its knob under the kid. On a touch screen the chase camera follows
+  only part of the kid's line across the street (`lane.f` in `GameCanvas.tsx`, about 40% upright),
+  just enough that a main street's lane fits the screen, so the kid rides across the screen; each
+  frame the camera tells the slider where the lane lies at the kid's depth, through the lens. An
+  alley's slider is shorter than a main street's. Where the knob is, the kid rides: the thumb puts
+  the knob there, and it stays when the thumb lifts, so the kid holds that line until the thumb
+  moves it (a corner or a wipeout can push them off; they ride back). Until the first touch the knob shows where the kid is. A thumb held in the slider's
   outer tenth or past its end turns into that side street. Lifting the thumb and landing it
   again within 0.6 s is an ollie, twice quickly a kickflip; that landing doesn't move the knob.
   A second finger's tap ollies too. The slider claims its touches, so iOS raises no magnifier,
@@ -179,7 +181,7 @@ show their names only. Upright, the chase camera sits closer and lower (`CHASE_T
   is the same `(hover: none) and (pointer: coarse)` query the styles use. The controls feed the
   same `input` as the keys (`touchSteer` and `jumpPress` in `src/player/input.ts`), so the sim
   doesn't know which drove it; `sliderTick` steers toward the knob's line each frame and moves
-  the knob. Only the keys' steer (`input.turnX`) asks to turn into a side street: a thumb's steer
+  the knob, where `laneOnScreen` (`GameCanvas.tsx`) last put the lane on the screen. Only the keys' steer (`input.turnX`) asks to turn into a side street: a thumb's steer
   is fractional and only corrects the line, so the slider asks at its ends (`askTurn`). They sit over the canvas and under the HUD, and go while a
   card covers the ride. On a touch screen the renderer starts without supersampling, at the
   screen's own resolution (capped at 2x), for a phone's GPU.

@@ -227,7 +227,10 @@ const SETTLE = 2 // seconds of frames before any counts: shaders compile, the ar
 const STEP = 0.8 // the least a step cuts: it keeps at most this much of the pixels drawn
 const MAX_CUT = 0.3 // the most a step cuts: it keeps at least this much
 
-export function PostFX({ barrel = 0.22, thickness = 2.1 }: { barrel?: number; thickness?: number }) {
+/** The lens's barrel: what the slider (TouchControls.tsx) undoes to put its knob under the kid. */
+export const BARREL = 0.22
+
+export function PostFX({ barrel = BARREL, thickness = 2.1 }: { barrel?: number; thickness?: number }) {
   const gl = useThree((s) => s.gl)
   const size = useThree((s) => s.size)
   const dpr = useThree((s) => s.viewport.dpr)
