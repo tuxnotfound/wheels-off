@@ -351,43 +351,57 @@ const laneXs = new Float32Array(SLIDER_SAMPLES)
 const WIDEST = laneLimit(8) // a main street's lane (widthForSeed tops out at 8 m)
 const LANE_MARGIN = 40 // px kept between the widest lane's ends and the screen's edges
 
+/** Where a point in normalized device coordinates shows across the screen (CSS px), through the lens (PostFX). */
+function lensX(x: number, y: number, aspect: number, w: number) {
+  // the lens shows the scene's point p at the screen's q, where q·k(q) = p
+  const edge = 1 + BARREL * (aspect * aspect + 1)
+  const px = x * aspect
+  let qx = px
+  let qy = y
+  for (let j = 0; j < 4; j++) {
+    const k = (1 + BARREL * (qx * qx + qy * qy)) / edge
+    qx = px / k
+    qy = y / k
+  }
+  return ((qx / aspect + 1) / 2) * w
+}
+
 /**
- * Tells the slider (TouchControls.tsx) where the lane lies across the screen, in CSS px, on the
- * ground at the kid's depth, for each line the kid can ride once the camera has followed them
- * there (lane.f): through the chase camera without its roll or shake, then the lens.
+ * Tells the slider (TouchControls.tsx), in CSS px across the screen, where the kid is, through the
+ * camera as it is this frame, and where the lane lies on the ground at the kid's depth for each
+ * line the kid can ride once the camera has followed them there (lane.f), through the chase
+ * camera without its roll or shake. Run once the camera is set for the frame.
  */
-function laneOnScreen(C: typeof CHASE, fov: number, y: number, w: number, h: number) {
+function laneOnScreen(camera: THREE.PerspectiveCamera, C: typeof CHASE, fov: number, y: number, w: number, h: number) {
   const aspect = w / h
+  // the kid, in the anchor's frame
+  const c = Math.cos(anchor.yaw)
+  const s = Math.sin(anchor.yaw)
+  const dx = sim.px - anchor.x
+  const dz = sim.pz - anchor.z
+  const kx = dx * c + dz * s
+  const kz = -dx * s + dz * c
+  camera.updateMatrixWorld()
+  lanePt.set(kx, sim.y, kz).project(camera)
+  const kid = lensX(lanePt.x, lanePt.y, aspect, w)
+
   chaseCam.fov = fov
   chaseCam.aspect = aspect
   chaseCam.updateProjectionMatrix()
   chaseCam.position.set(0, C.h + y * 0.4, C.d)
   chaseCam.lookAt(0, C.y + y * 0.3, -7)
   chaseCam.updateMatrixWorld()
-  // the kid's depth: how far ahead of the anchor they are (the camera's yaw lags through a corner,
-  // so across the camera, not the street: the slider holds still through the turn)
-  const kz = -(sim.px - anchor.x) * Math.sin(anchor.yaw) + (sim.pz - anchor.z) * Math.cos(anchor.yaw)
-  const edge = 1 + BARREL * (aspect * aspect + 1)
-  /** Where a point d meters right of the camera's line shows across the screen. */
+  // across the camera at the kid's depth, not across the street: the camera's yaw lags through a
+  // corner, and this way the slider holds still through the turn
   const at = (d: number) => {
     lanePt.set(d, 0, kz).project(chaseCam)
-    // the lens (PostFX) shows the scene's point p at the screen's q, where q·k(q) = p
-    const px = lanePt.x * aspect
-    const py = lanePt.y
-    let qx = px
-    let qy = py
-    for (let j = 0; j < 4; j++) {
-      const k = (1 + BARREL * (qx * qx + qy * qy)) / edge
-      qx = px / k
-      qy = py / k
-    }
-    return ((qx / aspect + 1) / 2) * w
+    return lensX(lanePt.x, lanePt.y, aspect, w)
   }
   const mid = at(0)
   lane.f = Math.max(0, 1 - (w / 2 - LANE_MARGIN) / (at(WIDEST) - mid))
   const lim = laneNow()
   for (let i = 0; i < SLIDER_SAMPLES; i++) laneXs[i] = at((1 - lane.f) * (-lim + (2 * lim * i) / (SLIDER_SAMPLES - 1)))
-  sliderView(lim, laneXs)
+  sliderView(lim, laneXs, kid)
 }
 
 /** Chase camera in the anchor's frame: widens with speed, rises on ollies, rolls into carves. */
@@ -447,11 +461,11 @@ function CameraRig() {
       fov = lerp(st.fov, LANDING.fov, b)
     }
     camera.rotateZ(st.roll * (1 - b))
-    if (touchDevice) laneOnScreen(C, st.fov, st.y, size.width, size.height)
     if (Math.abs(camera.fov - fov) > 0.01) {
       camera.fov = fov
       camera.updateProjectionMatrix()
     }
+    if (touchDevice) laneOnScreen(camera, C, st.fov, st.y, size.width, size.height)
   })
   return null
 }

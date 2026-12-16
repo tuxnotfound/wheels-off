@@ -8,12 +8,13 @@ import { laneNow, sim } from './sim'
 
 // The ride on a touch screen: a slider along the bottom, where a thumb stays, as wide as the street.
 // The chase camera follows only part of the kid's line there (GameCanvas.tsx), so the kid rides
-// across the screen, and each frame it says where the lane lies across the screen at the kid's
-// depth (sliderView): the slider's ends are the curbs, as far as the kid rides toward each (under
-// the curb itself while the kid rides beside it), and its knob sits under the kid's line. Where the knob is, the kid rides: the thumb puts the knob there,
-// and the knob stays when the thumb lifts, so the kid holds that line until the thumb moves it
-// again (a corner or a wipeout can push them off it; they ride back). Until the first touch the
-// knob only shows where the kid is. Held in the slider's outer tenth or past its end, the thumb
+// across the screen, and each frame it says where the kid is on the screen and where the lane lies
+// at the kid's depth (sliderView): the slider's ends are the curbs, as far as the kid rides toward
+// each (under the curb itself while the kid rides beside it), and the knob is the kid, drawn right
+// under them every frame, through corners and wipeouts too. The thumb sets the line the kid rides
+// to: the knob follows the kid there at the kid's own carve speed, so it trails a quick thumb. The
+// line stays when the thumb lifts, so the kid holds it until the thumb moves it again (a corner or
+// a wipeout can push them off it; they ride back). Until the first touch the kid rides their own. Held in the slider's outer tenth or past its end, the thumb
 // asks for the side street that way at the next intersection, as a held key does. Speed takes care
 // of itself (the sim's automatic speed), so the thumb only steers. Lifting the thumb and landing it
 // again within GRACE is a tap, an ollie; two quick taps are a kickflip (as Space). A tap's landing
@@ -31,7 +32,7 @@ export const SLIDER_SAMPLES = 9 // points across the lane in sliderView
 
 /** The slider's state, outside React: read every frame by sliderTick. */
 const slide = {
-  want: null as number | null, // the knob, meters right of the street's middle; null before the first touch
+  want: null as number | null, // the line the thumb set, meters right of the street's middle; null before the first touch
   thumb: null as { id: number; at: number; x: number; y: number; settled: boolean } | null,
   liftedAt: -Infinity,
   resets: sim.resets,
@@ -39,26 +40,26 @@ const slide = {
   shown: { left: NaN, len: NaN, x: NaN },
 }
 
-/** The lane across the screen, from the camera: x (CSS px) of SLIDER_SAMPLES lines evenly from -lim to lim meters. */
-const view = { lim: 1, xs: new Float32Array(SLIDER_SAMPLES), ok: false }
+/**
+ * The screen, from the camera (CSS px across it): x of SLIDER_SAMPLES lines evenly from -lim to lim
+ * meters, where the kid rides on each once the camera has followed them there, and the kid's own.
+ */
+const view = { lim: 1, xs: new Float32Array(SLIDER_SAMPLES), kid: 0, ok: false }
 
-/** Each frame, from the camera (GameCanvas.tsx): where the lane lies across the screen at the kid's depth. */
-export function sliderView(lim: number, xs: Float32Array) {
+/**
+ * Each frame, from the camera once it is set (GameCanvas.tsx), before the frame is drawn: where the
+ * lane lies across the screen at the kid's depth, and where the kid is. Moves the slider and knob.
+ */
+export function sliderView(lim: number, xs: Float32Array, kid: number) {
   view.lim = lim
   view.xs.set(xs)
+  view.kid = kid
   view.ok = true
+  show()
 }
 
 const clamp = (v: number, lim: number) => Math.max(-lim, Math.min(lim, v))
 const N = SLIDER_SAMPLES
-
-/** Where a line (meters right of the street's middle) shows across the screen. */
-function toScreen(m: number) {
-  const { lim, xs } = view
-  const f = ((m + lim) / (2 * lim)) * (N - 1)
-  const i = Math.max(0, Math.min(N - 2, Math.floor(f)))
-  return xs[i] + (xs[i + 1] - xs[i]) * (f - i)
-}
 
 /** The line under a spot on the screen, past the slider's ends too. */
 function toLine(x: number) {
@@ -76,12 +77,12 @@ function read(x: number) {
 const half = (v: number) => Math.round(v * 2) / 2
 
 /** Writes the slider's place and length and the knob's place, in CSS px, when they change. */
-function show(at: number) {
+function show() {
   const el = slide.el
   if (!el || !view.ok) return
   const left = half(view.xs[0] - PAD)
   const len = half(view.xs[N - 1] - view.xs[0])
-  const x = half(toScreen(clamp(at, view.lim)) - left)
+  const x = half(view.kid - left)
   const shown = slide.shown
   if (left !== shown.left) el.style.setProperty('--left', `${left}px`)
   if (len !== shown.len) el.style.setProperty('--len', `${len}px`)
@@ -90,8 +91,8 @@ function show(at: number) {
 }
 
 /**
- * Each frame before the sim steps (GameCanvas): steers the kid toward the knob's line, held or not,
- * asks for the side street while a thumb holds an end, and moves the knob.
+ * Each frame before the sim steps (GameCanvas): steers the kid toward the thumb's line, held or not,
+ * and asks for the side street while a thumb holds an end.
  */
 export function sliderTick() {
   if (!touchDevice) return
@@ -105,7 +106,6 @@ export function sliderTick() {
     touchSteer((clamp(slide.want, lim) - sim.lat) * GAIN, false)
     if (slide.thumb && Math.abs(slide.want) >= END * lim) askTurn(Math.sign(slide.want))
   }
-  show(slide.want ?? sim.lat)
 }
 
 export function TouchControls() {
